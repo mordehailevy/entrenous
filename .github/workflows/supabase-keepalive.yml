@@ -20,8 +20,11 @@ jobs:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
         run: |
-          code=$(curl -s -o /dev/null -w '%{http_code}' \
-            "$SUPABASE_URL/rest/v1/ledgers?select=id&limit=1" \
+          # Lecture seule : un faux lien de partage renvoie une liste vide.
+          code=$(curl -s -o /dev/null -w '%{http_code}' -X POST \
+            "$SUPABASE_URL/rest/v1/rpc/guest_get_ledger" \
+            -H "Content-Type: application/json" \
+            -d '{"p_token":"keepalive"}' \
             -H "apikey: $SUPABASE_ANON_KEY" \
             -H "Authorization: Bearer $SUPABASE_ANON_KEY")
           echo "Réponse Supabase : $code"
