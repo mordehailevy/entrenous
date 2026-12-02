@@ -1,0 +1,35 @@
+# Garde le projet Supabase (offre gratuite) actif : sans requête pendant
+# ~7 jours, Supabase le met en pause. On l'interroge tous les 3 jours.
+name: Supabase keepalive
+
+on:
+  schedule:
+    - cron: '17 6 */3 * *'
+  workflow_dispatch:
+
+permissions:
+  actions: write
+  contents: read
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Interroger la base Supabase
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+        run: |
+          code=$(curl -s -o /dev/null -w '%{http_code}' \
+            "$SUPABASE_URL/rest/v1/ledgers?select=id&limit=1" \
+            -H "apikey: $SUPABASE_ANON_KEY" \
+            -H "Authorization: Bearer $SUPABASE_ANON_KEY")
+          echo "Réponse Supabase : $code"
+          test "$code" = "200"
+
+      # GitHub désactive les tâches planifiées d'un dépôt public après 60 jours
+      # sans activité. Réactiver le workflow remet ce compteur à zéro.
+      - name: Garder la tâche planifiée active
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X PUT "repos/${{ github.repository }}/actions/workflows/supabase-keepalive.yml/enable"
